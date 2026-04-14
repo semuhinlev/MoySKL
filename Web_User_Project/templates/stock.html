@@ -126,13 +126,14 @@ async function loadStock() {
     showLoading(tbody, 7);
 
     try {
-        // Загружаем остатки по товарам
-        const data = await App.api('report/stock/all');
+        // Загружаем остатки по товарам с детализацией по складам
+        const data = await App.api('report/stock/all?limit=1000');
         stockData = data.rows || [];
         updateSummary(stockData);
         renderStock(stockData);
     } catch(e) {
-        showError(tbody, 7, 'Не удалось загрузить остатки');
+        console.error('Ошибка загрузки остатков:', e);
+        showError(tbody, 7, 'Не удалось загрузить остатки. Проверьте авторизацию.');
     }
 }
 

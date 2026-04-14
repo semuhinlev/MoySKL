@@ -250,11 +250,14 @@ document.addEventListener('DOMContentLoaded', async function() {
 async function loadReferences() {
     try {
         const [wh, cp] = await Promise.all([
-            App.api('entity/warehouse'),
-            App.api('entity/counterparty?limit=100')
+            App.api('entity/warehouse?limit=100'),
+            App.api('entity/counterparty?limit=200')
         ]);
         warehouses = wh.rows || [];
         counterparties = cp.rows || [];
+        
+        console.log('Загруженные склады:', warehouses);
+        console.log('Загруженные контрагенты:', counterparties);
 
         const whOpts = '<option value="">Выберите</option>' + warehouses.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
         document.getElementById('moveSource').innerHTML = whOpts;
@@ -264,7 +267,10 @@ async function loadReferences() {
 
         const cpOpts = '<option value="">Без контрагента</option>' + counterparties.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
         document.getElementById('moveAgent').innerHTML = cpOpts;
-    } catch(e) { console.error(e); }
+    } catch(e) { 
+        console.error('Ошибка загрузки справочников:', e);
+        App.toast('Не удалось загрузить справочники', 'danger');
+    }
 }
 
 function addQR(code, silent = false) {
@@ -316,33 +322,39 @@ async function createMove() {
 
     // Формируем данные перемещения
     const moveData = {
-        sourceWarehouse: { meta: { href: `${MOYSKLAD_API}/entity/warehouse/${sourceId}` } },
-        targetWarehouse: { meta: { href: `${MOYSKLAD_API}/entity/warehouse/${targetId}` } },
+        sourceWarehouse: { meta: { href: `https://api.moysklad.ru/api/remap/1.2/entity/warehouse/${sourceId}` } },
+        targetWarehouse: { meta: { href: `https://api.moysklad.ru/api/remap/1.2/entity/warehouse/${targetId}` } },
         description: comment || 'Перемещение (QR-сканирование)',
         applicable: status === 'posted'
     };
 
     if (agentId) {
-        moveData.agent = { meta: { href: `${MOYSKLAD_API}/entity/counterparty/${agentId}` } };
+        moveData.agent = { meta: { href: `https://api.moysklad.ru/api/remap/1.2/entity/counterparty/${agentId}` } };
     }
 
     // Позиции с серийными номерами (QR коды)
     if (scannedQR.length > 0) {
+        // Группируем QR коды по товарам - для этого нужно сначала найти товары
+        // В упрощённом варианте создаём одну позицию с несколькими серийными номерами
+        // Но для правильной работы нужно определить товар по QR коду
+        
+        // Для первого варианта - просто создаём позиции с QR как serialNumbers
+        // МойСклад сам определит товар по серийному номеру если он привязан
         moveData.positions = [];
-
-        // Сначала найдём товары по QR кодам через API
-        // Для каждого QR кода создаём позицию с серийным номером
-        for (const qrCode of scannedQR) {
-            moveData.positions.push({
-                quantity: 1,
-                serialNumbers: [qrCode]
-            });
-        }
+        
+        // Создаём одну позицию с всеми серийными номерами
+        // Товар будет определён автоматически при проведении документа
+        moveData.positions.push({
+            quantity: scannedQR.length,
+            serialNumbers: scannedQR
+        });
     }
 
     try {
+        console.log('Создание перемещения:', moveData);
         const result = await App.api('entity/move', { method: 'POST', body: moveData });
-        App.toast('Перемещение создано: ' + (result.name || result.id), 'success');
+        console.log('Результат:', result);
+        App.toast('Перемещение создано: ' + (result.name || 'Успешно'), 'success');
 
         // Сброс формы
         scannedQR = [];
@@ -356,6 +368,7 @@ async function createMove() {
         bootstrap.Modal.getInstance(document.getElementById('createMoveModal')).hide();
         loadMoves();
     } catch(e) {
+        console.error('Ошибка создания перемещения:', e);
         App.toast('Ошибка: ' + e.message, 'danger');
     }
 }

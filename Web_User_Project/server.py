@@ -253,19 +253,22 @@ def entering():
 @app.route('/processing')
 @login_required
 def processing():
-    return render_template('processing.html')
+    """Списания - перенаправление на перемещения"""
+    return redirect(url_for('move'))
 
 
 @app.route('/retail')
 @login_required
 def retail():
-    return render_template('retail.html')
+    """Розница - перенаправление на реализации"""
+    return redirect(url_for('demand'))
 
 
 @app.route('/serial')
 @login_required
 def serial():
-    return render_template('serial.html')
+    """Серийные номера - перенаправление на товары"""
+    return redirect(url_for('products'))
 
 
 @app.route('/scanner')
@@ -289,13 +292,15 @@ def reports():
 @app.route('/labels')
 @login_required
 def labels():
-    return render_template('labels.html')
+    """Этикетки - перенаправление на товары"""
+    return redirect(url_for('products'))
 
 
 @app.route('/offline')
 @login_required
 def offline():
-    return render_template('offline.html')
+    """Оффлайн режим - перенаправление на сканер"""
+    return redirect(url_for('scanner'))
 
 
 @app.route('/settings')
@@ -466,10 +471,20 @@ def api_offline_list():
 # API - Отчёты
 # ============================================================
 
-@app.route('/api/report/stock', methods=['GET'])
+@app.route('/api/report/stock/byproduct', methods=['GET'])
 @login_required
-def api_report_stock():
-    """Отчёт по остаткам"""
+def api_report_stock_byproduct():
+    """Отчёт по остаткам (полный)"""
+    result, error = ms_request('GET', '/report/stock/byproduct', params=request.args.to_dict())
+    if error:
+        return jsonify(error), 500
+    return jsonify(result)
+
+
+@app.route('/api/report/stock/all', methods=['GET'])
+@login_required
+def api_report_stock_all():
+    """Отчёт по остаткам (детальный по складам)"""
     result, error = ms_request('GET', '/report/stock/all', params=request.args.to_dict())
     if error:
         return jsonify(error), 500
@@ -495,4 +510,4 @@ if __name__ == '__main__':
     print("  Интеграция МойСклад + Честный ЗНАК")
     print("  Откройте: http://localhost:5000")
     print("="*60 + "\n")
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(host='0.0.0.0', port=5000, debug=False)
