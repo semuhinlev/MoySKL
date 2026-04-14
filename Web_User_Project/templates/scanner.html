@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block header_title %}Сканер QR{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Сканер QR кодов</h1>
+    <p>Честный ЗНАК - сканирование DataMatrix</p>
+</div>
+
+<!-- Область сканирования -->
+<div class="scanner-area">
+    <i class="bi bi-qr-code-scan text-white mb-3" style="font-size: 48px;"></i>
+    <h5 class="text-white mb-3">Отсканируйте QR код</h5>
+    <p class="text-white-50 mb-3 small">Нажмите на поле и используйте сканер штрих-кодов или ТСД</p>
+    <input type="text" class="scanner-input" id="scanInput" placeholder="Нажмите здесь и сканируйте..." autofocus>
+    <div class="d-flex gap-2 justify-content-center flex-wrap">
+        <button class="btn btn-primary" id="btnAddCode">
+            <i class="bi bi-plus-circle"></i> Добавить
+        </button>
+        <button class="btn btn-success" id="btnSaveAll">
+            <i class="bi bi-save"></i> Сохранить все
+        </button>
+        <button class="btn btn-outline-light" id="btnClearAll">
+            <i class="bi bi-trash"></i> Очистить
+        </button>
+    </div>
+</div>
+
+<!-- Настройки -->
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <div class="row align-items-center g-2">
+            <div class="col-auto">
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" id="autoFocus" checked>
+                    <label class="form-check-label small" for="autoFocus">Автофокус</label>
+                </div>
+            </div>
+            <div class="col-auto">
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" id="checkDuplicate" checked>
+                    <label class="form-check-label small" for="checkDuplicate">Проверка дублей</label>
+                </div>
+            </div>
+            <div class="col">
+                <input type="text" class="form-control form-control-sm" id="customFilename" placeholder="Имя файла (необяз.)">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Статистика -->
+<div class="alert alert-info d-flex justify-content-between align-items-center mb-3">
+    <span><i class="bi bi-list-check"></i> Отсканировано: <strong id="scanCount">0</strong></span>
+    <span class="text-muted small" id="lastScan"></span>
+</div>
+
+<!-- Список кодов -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Отсканированные коды</h5>
+        <button class="btn btn-sm btn-outline-primary" id="btnExportTXT">
+            <i class="bi bi-download"></i> TXT
+        </button>
+    </div>
+    <div class="card-body p-0">
+        <div id="qrList" class="p-3">
+            <div class="empty-state py-4">
+                <i class="bi bi-qr-code d-block mb-2"></i>
+                <p class="mb-0">Список пуст. Отсканируйте первый код.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Быстрая загрузка из файла -->
+<div class="card mt-3">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-upload"></i> Загрузить из файла</h5>
+    </div>
+    <div class="card-body">
+        <input type="file" class="form-control" id="fileImport" accept=".txt,.csv">
+        <small class="text-muted">Поддерживаются TXT и CSV файлы с кодами по одному на строку</small>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let scannedCodes = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    const scanInput = document.getElementById('scanInput');
+    const autoFocus = document.getElementById('autoFocus');
+
+    // Сканирование по Enter
+    scanInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            addCode(this.value.trim());
+            this.value = '';
+            if (autoFocus.checked) setTimeout(() => this.focus(), 100);
+        }
+    });
+
+    // Кнопка добавить
+    document.getElementById('btnAddCode').addEventListener('click', function() {
+        const code = scanInput.value.trim();
+        if (code) {
+            addCode(code);
+            scanInput.value = '';
+            scanInput.focus();
+        }
+    });
+
+    // Сохранить все
+    document.getElementById('btnSaveAll').addEventListener('click', saveAll);
+
+    // Очистить
+    document.getElementById('btnClearAll').addEventListener('click', function() {
+        if (scannedCodes.length && confirm('Очистить список?')) {
+            scannedCodes = [];
+            renderList();
+        }
+    });
+
+    // Экспорт TXT
+    document.getElementById('btnExportTXT').addEventListener('click', exportTXT);
+
+    // Загрузка из файла
+    document.getElementById('fileImport').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const lines = e.target.result.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#') && !l.startsWith('='));
+            let added = 0;
+            lines.forEach(code => {
+                if (addCode(code, true)) added++;
+            });
+            App.toast(`Добавлено ${added} кодов из файла`, 'success');
+        };
+        reader.readAsText(file);
+        this.value = '';
+    });
+
+    // Фокус при клике на область сканирования
+    document.querySelector('.scanner-area').addEventListener('click', function(e) {
+        if (e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') {
+            scanInput.focus();
+        }
+    });
+});
+
+function addCode(code, silent = false) {
+    if (!code) return false;
+    
+    if (document.getElementById('checkDuplicate').checked && scannedCodes.includes(code)) {
+        if (!silent) App.toast('Этот код уже отсканирован', 'warning');
+        return false;
+    }
+
+    scannedCodes.push(code);
+    renderList();
+    if (!silent) App.toast(`Код добавлен (${scannedCodes.length})`, 'success');
+    document.getElementById('lastScan').textContent = new Date().toLocaleTimeString('ru-RU');
+    return true;
+}
+
+function renderList() {
+    const container = document.getElementById('qrList');
+    const countEl = document.getElementById('scanCount');
+    countEl.textContent = scannedCodes.length;
+
+    if (!scannedCodes.length) {
+        container.innerHTML = `<div class="empty-state py-4">
+            <i class="bi bi-qr-code d-block mb-2"></i>
+            <p class="mb-0">Список пуст. Отсканируйте первый код.</p>
+        </div>`;
+        return;
+    }
+
+    container.innerHTML = scannedCodes.map((code, i) => `
+        <div class="qr-item">
+            <span class="qr-number">${i + 1}</span>
+            <span class="qr-code">${escapeHtml(code)}</span>
+            <button class="action-btn danger" onclick="removeCode(${i})"><i class="bi bi-x"></i></button>
+        </div>
+    `).join('');
+}
+
+window.removeCode = function(index) {
+    scannedCodes.splice(index, 1);
+    renderList();
+};
+
+async function saveAll() {
+    if (!scannedCodes.length) {
+        App.toast('Нет кодов для сохранения', 'warning');
+        return;
+    }
+
+    const filename = document.getElementById('customFilename').value.trim();
+    
+    try {
+        const result = await fetch('/api/qr/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ codes: scannedCodes, filename, source: 'scanner' })
+        }).then(r => r.json());
+
+        if (result.success) {
+            App.toast(`Сохранено ${result.count} кодов`, 'success');
+            scannedCodes = [];
+            renderList();
+            document.getElementById('customFilename').value = '';
+        }
+    } catch (e) {
+        App.toast('Ошибка сохранения', 'danger');
+    }
+}
+
+function exportTXT() {
+    if (!scannedCodes.length) {
+        App.toast('Нет кодов для экспорта', 'warning');
+        return;
+    }
+
+    let content = `QR коды Честный ЗНАК\nДата: ${new Date().toLocaleString('ru-RU')}\nКоличество: ${scannedCodes.length}\n${'='.repeat(50)}\n\n`;
+    scannedCodes.forEach((code, i) => content += `${i + 1}. ${code}\n`);
+
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `qr_codes_${Date.now()}.txt`;
+    a.click();
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block header_title %}Настройки{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Настройки</h1>
+    <p>Параметры приложения и аккаунт</p>
+</div>
+
+<!-- Аккаунт -->
+<div class="card mb-3">
+    <div class="card-header">
+        <h5><i class="bi bi-person-circle"></i> Аккаунт</h5>
+    </div>
+    <div class="card-body">
+        <div class="d-flex align-items-center gap-3">
+            <div class="stat-icon blue"><i class="bi bi-person"></i></div>
+            <div>
+                <div class="fw-semibold" id="userLogin">Загрузка...</div>
+                <small class="text-muted">МойСклад</small>
+            </div>
+            <button class="btn btn-outline-danger ms-auto btn-sm" id="btnLogout">
+                <i class="bi bi-box-arrow-right"></i> Выйти
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Складские настройки -->
+<div class="card mb-3">
+    <div class="card-header">
+        <h5><i class="bi bi-building"></i> Склад</h5>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="form-group mb-0">
+                    <label class="form-label">Основной склад</label>
+                    <select class="form-control" id="defaultWarehouse">
+                        <option value="">Загрузка...</option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-group mb-0">
+                    <label class="form-label">Склад по умолчанию для заказов</label>
+                    <select class="form-control" id="defaultOrderWarehouse">
+                        <option value="">Загрузка...</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Настройки сканера -->
+<div class="card mb-3">
+    <div class="card-header">
+        <h5><i class="bi bi-qr-code-scan"></i> Сканер QR</h5>
+    </div>
+    <div class="card-body">
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" id="autoFocusScan" checked>
+            <label class="form-check-label">Автофокус после сканирования</label>
+        </div>
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" id="checkDuplicates" checked>
+            <label class="form-check-label">Проверка дублей</label>
+        </div>
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" id="soundOnScan">
+            <label class="form-check-label">Звуковой сигнал при сканировании</label>
+        </div>
+        <div class="form-group mb-0 mt-3">
+            <label class="form-label">Формат имени файла</label>
+            <input type="text" class="form-control" id="filenameFormat" value="qr_%Y%m%d_%H%M%S" placeholder="qr_%Y%m%d_%H%M%S">
+            <small class="text-muted">%Y - год, %m - месяц, %d - день, %H - час, %M - минуты, %S - секунды</small>
+        </div>
+    </div>
+</div>
+
+<!-- Оффлайн режим -->
+<div class="card mb-3">
+    <div class="card-header">
+        <h5><i class="bi bi-cloud-off"></i> Оффлайн режим (ТСД)</h5>
+    </div>
+    <div class="card-body">
+        <p class="text-muted small">Для работы без интернета на ТСД. Данные синхронизируются при подключении.</p>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-primary btn-sm" id="btnDownloadOffline">
+                <i class="bi bi-download"></i> Скачать данные для оффлайн
+            </button>
+            <button class="btn btn-outline-success btn-sm" id="btnSyncOffline">
+                <i class="bi bi-arrow-repeat"></i> Синхронизировать
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- О приложении -->
+<div class="card">
+    <div class="card-header">
+        <h5><i class="bi bi-info-circle"></i> О приложении</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <p><strong>Версия:</strong> 1.0.0</p>
+                <p><strong>Интеграция:</strong> МойСклад API 1.2</p>
+            </div>
+            <div class="col-md-6">
+                <p><strong>Маркировка:</strong> Честный ЗНАК (DataMatrix)</p>
+                <p><strong>Хранилище QR:</strong> <code>{{ url_for('static', filename='../qr_scans') }}</code></p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', async function() {
+    // Загрузка данных пользователя
+    try {
+        const auth = await fetch('/api/auth/check').then(r => r.json());
+        document.getElementById('userLogin').textContent = auth.login || '—';
+    } catch (e) {}
+
+    // Загрузка складов
+    try {
+        const data = await App.api('entity/warehouse');
+        const wh = data.rows || [];
+        const options = '<option value="">— Не выбран —</option>' + wh.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
+        document.getElementById('defaultWarehouse').innerHTML = options;
+        document.getElementById('defaultOrderWarehouse').innerHTML = options;
+    } catch (e) {}
+
+    // Выход
+    document.getElementById('btnLogout').addEventListener('click', async function() {
+        if (!confirm('Выйти из системы?')) return;
+        await fetch('/api/auth/logout', { method: 'POST' });
+        window.location.href = '/login';
+    });
+
+    // Оффлайн
+    document.getElementById('btnDownloadOffline').addEventListener('click', async function() {
+        try {
+            const [products, warehouses, counterparties] = await Promise.all([
+                App.api('entity/product?limit=1000').catch(() => ({rows: []})),
+                App.api('entity/warehouse').catch(() => ({rows: []})),
+                App.api('entity/counterparty?limit=100').catch(() => ({rows: []}))
+            ]);
+
+            const offlineData = { products: products.rows, warehouses: warehouses.rows, counterparties: counterparties.rows };
+            
+            const blob = new Blob([JSON.stringify(offlineData)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `offline_data_${Date.now()}.json`;
+            a.click();
+            App.toast('Данные для оффлайн скачаны', 'success');
+        } catch (e) {
+            App.toast('Ошибка', 'danger');
+        }
+    });
+});
+</script>
+{% endblock %}

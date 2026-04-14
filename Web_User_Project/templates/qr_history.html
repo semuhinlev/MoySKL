@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block header_title %}История QR{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <h1>История QR сканов</h1>
+        <p>Все сохранённые файлы с QR кодами Честный ЗНАК</p>
+    </div>
+    <button class="btn btn-outline-primary" id="btnRefresh">
+        <i class="bi bi-arrow-clockwise"></i> Обновить
+    </button>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>Файл</th>
+                        <th class="d-none d-sm-table-cell">Дата</th>
+                        <th>Размер</th>
+                        <th class="d-none d-md-table-cell">Кодов</th>
+                        <th class="text-end">Действия</th>
+                    </tr>
+                </thead>
+                <tbody id="filesTable">
+                    <tr><td colspan="5" class="text-center py-5"><div class="spinner"></div></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Модалка просмотра -->
+<div class="modal fade" id="viewModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="viewFilename"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <pre id="viewContent" class="bg-light p-3 rounded" style="max-height: 500px; overflow-y: auto; white-space: pre-wrap; word-break: break-all;"></pre>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline-primary" id="btnDownload"><i class="bi bi-download"></i> Скачать</button>
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', loadFiles);
+document.getElementById('btnRefresh').addEventListener('click', loadFiles);
+
+async function loadFiles() {
+    const tbody = document.getElementById('filesTable');
+    showLoading(tbody, 5);
+
+    try {
+        const files = await fetch('/api/qr/list').then(r => r.json());
+        
+        if (!files.length) {
+            showEmpty(tbody, 5, 'Нет сохранённых файлов');
+            return;
+        }
+
+        tbody.innerHTML = '';
+        files.forEach(f => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><i class="bi bi-file-earmark-text text-primary me-2"></i><strong>${f.name}</strong></td>
+                <td class="d-none d-sm-table-cell">${f.date}</td>
+                <td>${formatSize(f.size)}</td>
+                <td class="d-none d-md-table-cell">${f.lines || '—'}</td>
+                <td class="text-end">
+                    <div class="action-btns justify-content-end">
+                        <button class="action-btn" onclick="viewFile('${f.name}')" title="Просмотр"><i class="bi bi-eye"></i></button>
+                        <a href="/api/qr/download/${f.name}" class="action-btn" title="Скачать"><i class="bi bi-download"></i></a>
+                        <button class="action-btn danger" onclick="deleteFile('${f.name}')" title="Удалить"><i class="bi bi-trash"></i></button>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    } catch (e) {
+        showError(tbody, 5, 'Ошибка загрузки');
+    }
+}
+
+window.viewFile = async function(name) {
+    try {
+        const data = await fetch(`/api/qr/file/${name}`).then(r => r.json());
+        document.getElementById('viewFilename').textContent = name;
+        document.getElementById('viewContent').textContent = data.content || '';
+        document.getElementById('btnDownload').onclick = () => window.open(`/api/qr/download/${name}`);
+        new bootstrap.Modal(document.getElementById('viewModal')).show();
+    } catch (e) {
+        App.toast('Ошибка загрузки', 'danger');
+    }
+};
+
+window.deleteFile = async function(name) {
+    if (!confirm(`Удалить файл "${name}"?`)) return;
+    try {
+        await fetch(`/api/qr/delete/${name}`, { method: 'DELETE' });
+        App.toast('Файл удалён', 'success');
+        loadFiles();
+    } catch (e) {
+        App.toast('Ошибка удаления', 'danger');
+    }
+};
+
+function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' Б';
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' КБ';
+    return (bytes / 1048576).toFixed(1) + ' МБ';
+}
+</script>
+{% endblock %}

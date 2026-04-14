@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+
+{% block header_title %}Главная{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <h1>Добро пожаловать!</h1>
+        <p>Панель управления складом</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('scanner') }}" class="btn btn-primary">
+            <i class="bi bi-qr-code-scan"></i>
+            <span class="d-none d-sm-inline">Сканер QR</span>
+        </a>
+        <a href="{{ url_for('products') }}" class="btn btn-outline-primary">
+            <i class="bi bi-plus-lg"></i>
+            <span class="d-none d-sm-inline">Товар</span>
+        </a>
+    </div>
+</div>
+
+<!-- Статистика -->
+<div class="stats-grid" id="statsGrid">
+    <div class="stat-card">
+        <div class="stat-icon blue"><i class="bi bi-box"></i></div>
+        <div class="stat-info">
+            <div class="stat-value" id="statProducts">—</div>
+            <div class="stat-label">Товаров</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green"><i class="bi bi-cart"></i></div>
+        <div class="stat-info">
+            <div class="stat-value" id="statOrders">—</div>
+            <div class="stat-label">Заказов</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon yellow"><i class="bi bi-arrows-move"></i></div>
+        <div class="stat-info">
+            <div class="stat-value" id="statMoves">—</div>
+            <div class="stat-label">Перемещений</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon red"><i class="bi bi-qr-code"></i></div>
+        <div class="stat-info">
+            <div class="stat-value" id="statQR">—</div>
+            <div class="stat-label">QR кодов</div>
+        </div>
+    </div>
+</div>
+
+<!-- Быстрые действия -->
+<div class="card">
+    <div class="card-header">
+        <h5><i class="bi bi-lightning-charge"></i> Быстрые действия</h5>
+    </div>
+    <div class="card-body">
+        <div class="row g-2">
+            <div class="col-6 col-md-4 col-lg-3">
+                <a href="{{ url_for('products') }}" class="btn btn-outline-primary btn-block py-3">
+                    <i class="bi bi-box d-block mb-1" style="font-size: 24px;"></i>
+                    <small>Товары</small>
+                </a>
+            </div>
+            <div class="col-6 col-md-4 col-lg-3">
+                <a href="{{ url_for('orders') }}" class="btn btn-outline-success btn-block py-3">
+                    <i class="bi bi-cart d-block mb-1" style="font-size: 24px;"></i>
+                    <small>Заказы</small>
+                </a>
+            </div>
+            <div class="col-6 col-md-4 col-lg-3">
+                <a href="{{ url_for('move') }}" class="btn btn-outline-warning btn-block py-3">
+                    <i class="bi bi-arrows-move d-block mb-1" style="font-size: 24px;"></i>
+                    <small>Перемещения</small>
+                </a>
+            </div>
+            <div class="col-6 col-md-4 col-lg-3">
+                <a href="{{ url_for('inventory') }}" class="btn btn-outline-info btn-block py-3">
+                    <i class="bi bi-clipboard-check d-block mb-1" style="font-size: 24px;"></i>
+                    <small>Инвентаризация</small>
+                </a>
+            </div>
+            <div class="col-6 col-md-4 col-lg-3">
+                <a href="{{ url_for('supply') }}" class="btn btn-outline-secondary btn-block py-3">
+                    <i class="bi bi-box-arrow-in-down d-block mb-1" style="font-size: 24px;"></i>
+                    <small>Поступления</small>
+                </a>
+            </div>
+            <div class="col-6 col-md-4 col-lg-3">
+                <a href="{{ url_for('demand') }}" class="btn btn-outline-danger btn-block py-3">
+                    <i class="bi bi-box-arrow-up d-block mb-1" style="font-size: 24px;"></i>
+                    <small>Реализации</small>
+                </a>
+            </div>
+            <div class="col-6 col-md-4 col-lg-3">
+                <a href="{{ url_for('serial') }}" class="btn btn-outline-dark btn-block py-3">
+                    <i class="bi bi-upc d-block mb-1" style="font-size: 24px;"></i>
+                    <small>Серийные №</small>
+                </a>
+            </div>
+            <div class="col-6 col-md-4 col-lg-3">
+                <a href="{{ url_for('scanner') }}" class="btn btn-primary btn-block py-3">
+                    <i class="bi bi-qr-code-scan d-block mb-1" style="font-size: 24px;"></i>
+                    <small>QR Сканер</small>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Последние документы -->
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-clock-history"></i> Последние перемещения</h5>
+                <a href="{{ url_for('move') }}" class="btn btn-sm btn-link">Все</a>
+            </div>
+            <div class="card-body p-0">
+                <div id="recentMoves" class="loading"><div class="spinner"></div></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-clock-history"></i> Последние заказы</h5>
+                <a href="{{ url_for('orders') }}" class="btn btn-sm btn-link">Все</a>
+            </div>
+            <div class="card-body p-0">
+                <div id="recentOrders" class="loading"><div class="spinner"></div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Склады -->
+<div class="card">
+    <div class="card-header">
+        <h5><i class="bi bi-building"></i> Склады</h5>
+        <a href="{{ url_for('warehouses') }}" class="btn btn-sm btn-link">Управление</a>
+    </div>
+    <div class="card-body p-0">
+        <div id="warehousesList" class="loading"><div class="spinner"></div></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', async function() {
+    // Загрузка статистики
+    try {
+        const [products, orders, moves, qrFiles] = await Promise.all([
+            App.api('entity/product?limit=1&offset=0').catch(() => ({meta: {size: 0}})),
+            App.api('entity/customerorder?limit=1&offset=0').catch(() => ({meta: {size: 0}})),
+            App.api('entity/move?limit=1&offset=0').catch(() => ({meta: {size: 0}})),
+            fetch('/api/qr/list').then(r => r.json()).catch(() => [])
+        ]);
+
+        document.getElementById('statProducts').textContent = App.formatNumber(products.meta?.size || 0);
+        document.getElementById('statOrders').textContent = App.formatNumber(orders.meta?.size || 0);
+        document.getElementById('statMoves').textContent = App.formatNumber(moves.meta?.size || 0);
+        document.getElementById('statQR').textContent = App.formatNumber(qrFiles.length || 0);
+    } catch (e) {
+        console.error('Ошибка загрузки статистики:', e);
+    }
+
+    // Последние перемещения
+    try {
+        const moves = await App.api('entity/move?limit=5');
+        const container = document.getElementById('recentMoves');
+        
+        if (moves.rows && moves.rows.length > 0) {
+            let html = '<div class="list-group list-group-flush">';
+            moves.rows.forEach(m => {
+                html += `<a href="/move/${m.id}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-semibold">${m.name || 'Перемещение'}</div>
+                        <small class="text-muted">${App.formatDateTime(m.moment)}</small>
+                    </div>
+                    <span class="badge badge-${m.state?.name === 'POSTED' ? 'success' : 'info'}">
+                        ${m.state?.name === 'POSTED' ? 'Проведён' : 'Новый'}
+                    </span>
+                </a>`;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        } else {
+            container.innerHTML = '<div class="empty-state"><p>Нет перемещений</p></div>';
+        }
+    } catch (e) {
+        document.getElementById('recentMoves').innerHTML = '<div class="empty-state"><p>Ошибка загрузки</p></div>';
+    }
+
+    // Последние заказы
+    try {
+        const orders = await App.api('entity/customerorder?limit=5');
+        const container = document.getElementById('recentOrders');
+        
+        if (orders.rows && orders.rows.length > 0) {
+            let html = '<div class="list-group list-group-flush">';
+            orders.rows.forEach(o => {
+                const sum = o.sum ? App.formatPrice(o.sum) : '—';
+                html += `<a href="/orders" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-semibold">${o.name || 'Заказ'}</div>
+                        <small class="text-muted">${App.formatDateTime(o.moment)}</small>
+                    </div>
+                    <span class="fw-bold">${sum}</span>
+                </a>`;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        } else {
+            container.innerHTML = '<div class="empty-state"><p>Нет заказов</p></div>';
+        }
+    } catch (e) {
+        document.getElementById('recentOrders').innerHTML = '<div class="empty-state"><p>Ошибка загрузки</p></div>';
+    }
+
+    // Склады
+    try {
+        const warehouses = await App.api('entity/warehouse');
+        const container = document.getElementById('warehousesList');
+        
+        if (warehouses.rows && warehouses.rows.length > 0) {
+            let html = '<div class="list-group list-group-flush">';
+            warehouses.rows.forEach(w => {
+                html += `<div class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-semibold">${w.name}</div>
+                        <small class="text-muted">${w.type === 'warehouse' ? 'Склад' : 'Магазин'}</small>
+                    </div>
+                    <span class="badge badge-${w.type === 'warehouse' ? 'primary' : 'success'}">
+                        ${w.type === 'warehouse' ? 'Склад' : 'Магазин'}
+                    </span>
+                </div>`;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        } else {
+            container.innerHTML = '<div class="empty-state"><p>Нет складов</p></div>';
+        }
+    } catch (e) {
+        document.getElementById('warehousesList').innerHTML = '<div class="empty-state"><p>Ошибка загрузки</p></div>';
+    }
+});
+</script>
+{% endblock %}

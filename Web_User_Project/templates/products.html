@@ -1,0 +1,313 @@
+{% extends "base.html" %}
+
+{% block header_title %}Товары{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <h1>Товары</h1>
+        <p>Управление товарным каталогом</p>
+    </div>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createProductModal">
+        <i class="bi bi-plus-lg"></i>
+        <span class="d-none d-sm-inline">Новый товар</span>
+    </button>
+</div>
+
+<!-- Поиск и фильтры -->
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <div class="search-bar mb-0">
+            <i class="bi bi-search"></i>
+            <input type="text" id="searchInput" placeholder="Поиск по названию, артикулу, коду...">
+        </div>
+    </div>
+</div>
+
+<!-- Таблица товаров -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>Название</th>
+                        <th class="d-none d-md-table-cell">Артикул</th>
+                        <th class="d-none d-md-table-cell">Код</th>
+                        <th>Остаток</th>
+                        <th>Цена</th>
+                        <th class="text-end">Действия</th>
+                    </tr>
+                </thead>
+                <tbody id="productsTable">
+                    <tr><td colspan="6" class="text-center py-5"><div class="spinner"></div></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно создания товара -->
+<div class="modal fade" id="createProductModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Новый товар</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Название *</label>
+                    <input type="text" class="form-control" id="newProductName" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Артикул</label>
+                    <input type="text" class="form-control" id="newProductArticle">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Код</label>
+                    <input type="text" class="form-control" id="newProductCode">
+                </div>
+                <div class="row">
+                    <div class="col-6">
+                        <div class="form-group">
+                            <label class="form-label">Цена покупки</label>
+                            <input type="number" class="form-control" id="newProductBuyPrice">
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="form-group">
+                            <label class="form-label">Цена продажи</label>
+                            <input type="number" class="form-control" id="newProductSellPrice">
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Ед. измерения</label>
+                    <select class="form-control" id="newProductUom">
+                        <option value="шт">шт</option>
+                        <option value="кг">кг</option>
+                        <option value="л">л</option>
+                        <option value="м">м</option>
+                        <option value="уп">уп</option>
+                    </select>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="newProductMarked">
+                    <label class="form-check-label">Маркировка Честный ЗНАК</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-primary" id="btnCreateProduct">Создать</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно редактирования -->
+<div class="modal fade" id="editProductModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Редактирование</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editProductId">
+                <div class="form-group">
+                    <label class="form-label">Название</label>
+                    <input type="text" class="form-control" id="editProductName">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Артикул</label>
+                    <input type="text" class="form-control" id="editProductArticle">
+                </div>
+                <div class="row">
+                    <div class="col-6">
+                        <div class="form-group">
+                            <label class="form-label">Цена продажи</label>
+                            <input type="number" class="form-control" id="editProductSellPrice">
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="form-group">
+                            <label class="form-label">Остаток</label>
+                            <input type="text" class="form-control" id="editProductStock" readonly>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-danger me-auto" id="btnDeleteProduct">Удалить</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-primary" id="btnSaveProduct">Сохранить</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let allProducts = [];
+let currentEditId = null;
+
+document.addEventListener('DOMContentLoaded', loadProducts);
+
+async function loadProducts() {
+    const tbody = document.getElementById('productsTable');
+    showLoading(tbody, 6);
+
+    try {
+        const data = await App.api('entity/product?limit=100');
+        allProducts = data.rows || [];
+        renderProducts(allProducts);
+    } catch (e) {
+        showError(tbody, 6, 'Не удалось загрузить товары');
+    }
+}
+
+function renderProducts(products) {
+    const tbody = document.getElementById('productsTable');
+    
+    if (!products.length) {
+        showEmpty(tbody, 6, 'Товары не найдены');
+        return;
+    }
+
+    tbody.innerHTML = '';
+    products.forEach(p => {
+        const tr = document.createElement('tr');
+        const price = p.salePrices?.[0]?.value ? App.formatPrice(p.salePrices[0].value) : '—';
+        const stock = p.quantity || 0;
+        const marked = p.marked ? '<span class="badge badge-warning ms-1">ЧЗ</span>' : '';
+
+        tr.innerHTML = `
+            <td>
+                <div class="fw-semibold">${p.name || '—'}${marked}</div>
+                <small class="text-muted d-md-none">${p.article || ''}</small>
+            </td>
+            <td class="d-none d-md-table-cell">${p.article || '—'}</td>
+            <td class="d-none d-md-table-cell"><code>${p.code || '—'}</code></td>
+            <td><span class="badge ${stock > 0 ? 'badge-success' : 'badge-danger'}">${stock}</span></td>
+            <td>${price}</td>
+            <td class="text-end">
+                <div class="action-btns justify-content-end">
+                    <button class="action-btn" onclick="editProduct('${p.id}')" title="Редактировать"><i class="bi bi-pencil"></i></button>
+                    <button class="action-btn" onclick="viewProduct('${p.id}')" title="Подробнее"><i class="bi bi-eye"></i></button>
+                </div>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+// Поиск
+document.getElementById('searchInput').addEventListener('input', function() {
+    const query = this.value.toLowerCase().trim();
+    if (!query) {
+        renderProducts(allProducts);
+        return;
+    }
+    const filtered = allProducts.filter(p => 
+        (p.name || '').toLowerCase().includes(query) ||
+        (p.article || '').toLowerCase().includes(query) ||
+        (p.code || '').toLowerCase().includes(query)
+    );
+    renderProducts(filtered);
+});
+
+// Создание товара
+document.getElementById('btnCreateProduct').addEventListener('click', async function() {
+    const name = document.getElementById('newProductName').value.trim();
+    if (!name) {
+        App.toast('Введите название товара', 'warning');
+        return;
+    }
+
+    const data = {
+        name,
+        article: document.getElementById('newProductArticle').value.trim() || null,
+        code: document.getElementById('newProductCode').value.trim() || null,
+        marked: document.getElementById('newProductMarked').checked,
+        uom: { name: document.getElementById('newProductUom').value }
+    };
+
+    const buyPrice = document.getElementById('newProductBuyPrice').value;
+    const sellPrice = document.getElementById('newProductSellPrice').value;
+    
+    if (sellPrice) {
+        data.salePrices = [{ value: parseInt(parseFloat(sellPrice) * 100) }];
+    }
+    if (buyPrice) {
+        data.buyPrice = parseInt(parseFloat(buyPrice) * 100);
+    }
+
+    try {
+        await App.api('entity/product', { method: 'POST', body: data });
+        App.toast('Товар создан', 'success');
+        bootstrap.Modal.getInstance(document.getElementById('createProductModal')).hide();
+        document.getElementById('createProductModal').querySelector('form')?.reset();
+        loadProducts();
+    } catch (e) {
+        App.toast('Ошибка: ' + e.message, 'danger');
+    }
+});
+
+// Редактирование
+window.editProduct = async function(id) {
+    currentEditId = id;
+    try {
+        const p = await App.api(`entity/product/${id}`);
+        document.getElementById('editProductId').value = p.id;
+        document.getElementById('editProductName').value = p.name || '';
+        document.getElementById('editProductArticle').value = p.article || '';
+        document.getElementById('editProductSellPrice').value = p.salePrices?.[0]?.value ? p.salePrices[0].value / 100 : '';
+        document.getElementById('editProductStock').value = p.quantity || 0;
+        new bootstrap.Modal(document.getElementById('editProductModal')).show();
+    } catch (e) {
+        App.toast('Ошибка загрузки товара', 'danger');
+    }
+};
+
+document.getElementById('btnSaveProduct').addEventListener('click', async function() {
+    const id = document.getElementById('editProductId').value;
+    const data = {
+        name: document.getElementById('editProductName').value.trim(),
+        article: document.getElementById('editProductArticle').value.trim() || null
+    };
+
+    const sellPrice = document.getElementById('editProductSellPrice').value;
+    if (sellPrice) {
+        data.salePrices = [{ value: parseInt(parseFloat(sellPrice) * 100) }];
+    }
+
+    try {
+        await App.api(`entity/product/${id}`, { method: 'PUT', body: data });
+        App.toast('Товар обновлён', 'success');
+        bootstrap.Modal.getInstance(document.getElementById('editProductModal')).hide();
+        loadProducts();
+    } catch (e) {
+        App.toast('Ошибка: ' + e.message, 'danger');
+    }
+});
+
+document.getElementById('btnDeleteProduct').addEventListener('click', async function() {
+    if (!confirm('Удалить товар?')) return;
+    const id = document.getElementById('editProductId').value;
+    try {
+        await App.api(`entity/product/${id}`, { method: 'DELETE' });
+        App.toast('Товар удалён', 'success');
+        bootstrap.Modal.getInstance(document.getElementById('editProductModal')).hide();
+        loadProducts();
+    } catch (e) {
+        App.toast('Ошибка: ' + e.message, 'danger');
+    }
+});
+
+window.viewProduct = function(id) {
+    window.location.href = `/product/${id}`;
+};
+</script>
+{% endblock %}

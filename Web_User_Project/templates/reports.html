@@ -1,0 +1,87 @@
+{% extends "base.html" %}{% block header_title %}Отчёты{% endblock %}
+{% block content %}
+<div class="page-header"><h1>Отчёты и аналитика</h1><p>Остатки, продажи, движение товаров</p></div>
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header"><h5><i class="bi bi-pie-chart"></i> Остатки по складам</h5></div>
+            <div class="card-body" id="reportStock"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header"><h5><i class="bi bi-graph-up"></i> Топ товаров по остаткам</h5></div>
+            <div class="card-body" id="reportTop"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header"><h5><i class="bi bi-bar-chart"></i> Стоимость остатков</h5></div>
+            <div class="card-body" id="reportValue"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header"><h5><i class="bi bi-clipboard-data"></i> Сводка</h5></div>
+            <div class="card-body" id="reportSummary"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', async function(){
+    try {
+        const stock = await App.api('report/stock/all');
+        const rows = stock.rows || [];
+
+        // Остатки по складам
+        const byWH = {};
+        rows.forEach(r => {
+            const wh = r.warehouse?.name || 'Неизвестно';
+            if (!byWH[wh]) byWH[wh] = { qty: 0, value: 0 };
+            byWH[wh].qty += r.stock || 0;
+            const price = r.assortment?.salePrices?.[0]?.value || 0;
+            byWH[wh].value += price * (r.stock || 0);
+        });
+        let whHtml = '<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Склад</th><th>Единиц</th><th>Стоимость</th></tr></thead><tbody>';
+        Object.entries(byWH).sort((a,b) => b[1].qty - a[1].qty).forEach(([name, data]) => {
+            whHtml += `<tr><td>${esc(name)}</td><td>${App.formatNumber(data.qty)}</td><td>${App.formatPrice(data.value)}</td></tr>`;
+        });
+        whHtml += '</tbody></table></div>';
+        document.getElementById('reportStock').innerHTML = whHtml || '<p class="text-muted">Нет данных</p>';
+
+        // Топ товаров
+        const byProduct = {};
+        rows.forEach(r => {
+            const name = r.assortment?.name || '—';
+            if (!byProduct[name]) byProduct[name] = 0;
+            byProduct[name] += r.stock || 0;
+        });
+        let topHtml = '<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Товар</th><th>Остаток</th></tr></thead><tbody>';
+        Object.entries(byProduct).sort((a,b) => b[1] - a[1]).slice(0, 10).forEach(([name, qty]) => {
+            topHtml += `<tr><td>${esc(name)}</td><td><span class="badge badge-success">${App.formatNumber(qty)}</span></td></tr>`;
+        });
+        topHtml += '</tbody></table></div>';
+        document.getElementById('reportTop').innerHTML = topHtml || '<p class="text-muted">Нет данных</p>';
+
+        // Стоимость
+        const totalValue = rows.reduce((s, r) => {
+            const price = r.assortment?.salePrices?.[0]?.value || 0;
+            return s + price * (r.stock || 0);
+        }, 0);
+        const uniqueProducts = new Set(rows.map(r => r.assortment?.meta?.href).filter(Boolean)).size;
+        document.getElementById('reportValue').innerHTML = `
+            <div class="stats-grid"><div class="stat-card"><div class="stat-icon green"><i class="bi bi-cash"></i></div><div class="stat-info"><div class="stat-value">${App.formatPrice(totalValue)}</div><div class="stat-label">Общая стоимость</div></div></div><div class="stat-card"><div class="stat-icon blue"><i class="bi bi-box"></i></div><div class="stat-info"><div class="stat-value">${App.formatNumber(uniqueProducts)}</div><div class="stat-label">Уникальных товаров</div></div></div></div>`;
+
+        // Сводка
+        const totalQty = rows.reduce((s, r) => s + (r.stock || 0), 0);
+        document.getElementById('reportSummary').innerHTML = `
+            <ul class="list-unstyled"><li class="mb-2"><i class="bi bi-check-circle text-success"></i> Складов: <strong>${Object.keys(byWH).length}</strong></li><li class="mb-2"><i class="bi bi-check-circle text-success"></i> Товаров: <strong>${App.formatNumber(uniqueProducts)}</strong></li><li class="mb-2"><i class="bi bi-check-circle text-success"></i> Всего единиц: <strong>${App.formatNumber(totalQty)}</strong></li><li><i class="bi bi-check-circle text-success"></i> Стоимость: <strong>${App.formatPrice(totalValue)}</strong></li></ul>`;
+    } catch(e) {
+        document.getElementById('reportSummary').innerHTML = `<div class="alert alert-danger">${e.message}</div>`;
+    }
+});
+function esc(t){if(!t)return'';const d=document.createElement('div');d.textContent=t;return d.innerHTML;}
+</script>
+{% endblock %}

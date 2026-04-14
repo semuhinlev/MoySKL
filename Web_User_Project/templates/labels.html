@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% block header_title %}Этикетки{% endblock %}
+{% block content %}
+<div class="page-header"><h1>Печать этикеток</h1><p>Генерация этикеток со штрих-кодами</p></div>
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <div class="form-group"><label class="form-label">Товар</label><select class="form-control" id="labelProduct"><option value="">Выберите товар</option></select></div>
+                <div class="form-group"><label class="form-label">Количество этикеток</label><input type="number" class="form-control" id="labelCount" value="1" min="1" max="100"></div>
+                <div class="form-group"><label class="form-label">Показать</label><div class="form-check"><input class="form-check-input" type="checkbox" id="labelShowName" checked><label class="form-check-label">Название</label></div><div class="form-check"><input class="form-check-input" type="checkbox" id="labelShowArticle"><label class="form-check-label">Артикул</label></div><div class="form-check"><input class="form-check-input" type="checkbox" id="labelShowPrice"><label class="form-check-label">Цена</label></div></div>
+                <button class="btn btn-primary btn-block" id="btnGenerateLabel"><i class="bi bi-printer"></i> Сгенерировать</button>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card"><div class="card-header"><h5>Предпросмотр</h5></div><div class="card-body" id="labelPreview"><div class="empty-state"><i class="bi bi-tag d-block"></i><p>Выберите товар и нажмите «Сгенерировать»</p></div></div><div class="card-footer"><button class="btn btn-success btn-sm" id="btnPrintLabel" style="display:none"><i class="bi bi-printer"></i> Печать</button></div></div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let products=[];
+document.addEventListener('DOMContentLoaded',async function(){try{const d=await App.api('entity/product?limit=200');products=d.rows||[];document.getElementById('labelProduct').innerHTML='<option value="">Выберите</option>'+products.map(p=>`<option value="${p.id}" data-name="${esc(p.name)}" data-article="${esc(p.article||'')}" data-barcode="${esc(p.barcode||p.code||p.article||'')}">${p.name}</option>`).join('');}catch(e){}});
+document.getElementById('btnGenerateLabel').addEventListener('click',function(){const sel=document.getElementById('labelProduct');const opt=sel.options[sel.selectedIndex];if(!opt.value){App.toast('Выберите товар','warning');return;}const count=parseInt(document.getElementById('labelCount').value)||1;const name=opt.dataset.name;const article=opt.dataset.article;const barcode=opt.dataset.barcode;const showName=document.getElementById('labelShowName').checked;const showArticle=document.getElementById('labelShowArticle').checked;const showPrice=document.getElementById('labelShowPrice').checked;let html='<div style="display:flex;flex-wrap:wrap;gap:8px">';for(let i=0;i<count;i++){html+=`<div style="border:1px solid #000;padding:8px;width:200px;font-family:Arial,sans-serif">${showName?`<div style="font-weight:bold;font-size:14px">${esc(name)}</div>`:''}${showArticle?`<div style="font-size:11px;color:#666">Арт: ${esc(article)}</div>`:''}<div style="text-align:center;margin-top:4px"><svg class="barcode-${i}"></svg></div><div style="text-align:center;font-size:10px">${esc(barcode)}</div></div>`;}html+='</div>';document.getElementById('labelPreview').innerHTML=html;document.getElementById('btnPrintLabel').style.display='';try{JsBarcode('.barcode-0',barcode,{format:'CODE128',width:1.5,height:30,displayValue:false});for(let i=1;i<count;i++){JsBarcode(`.barcode-${i}`,barcode,{format:'CODE128',width:1.5,height:30,displayValue:false});}}catch(e){document.getElementById('labelPreview').innerHTML='<div class="alert alert-warning">Не удалось сгенерировать штрих-код. Установите библиотеку JsBarcode.</div>';}});
+document.getElementById('btnPrintLabel').addEventListener('click',function(){const content=document.getElementById('labelPreview').innerHTML;const w=window.open('','','width=800,height=600');w.document.write(`<html><head><title>Печать этикеток</title></head><body>${content}</body></html>`);w.document.close();w.print();});
+function esc(t){if(!t)return'';const d=document.createElement('div');d.textContent=t;return d.innerHTML;}
+</script>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block header_title %}Розница{% endblock %}
+{% block content %}
+<div class="page-header"><h1>Розничные продажи</h1><p>Чеки ККМ, розничные операции</p></div>
+<div class="card"><div class="card-body p-0"><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Номер</th><th>Дата</th><th>Контрагент</th><th>Сумма</th><th>Статус</th><th class="text-end">Действия</th></tr></thead><tbody id="retailTable"><tr><td colspan="6" class="text-center py-5"><div class="spinner"></div></td></tr></tbody></table></div></div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded',loadRetail);
+async function loadRetail(){const t=document.getElementById('retailTable');showLoading(t,6);try{const d=await App.api('entity/retaildemand?limit=50&order=moment,desc');const rows=d.rows||[];if(!rows.length){showEmpty(t,6,'Нет розничных продаж');return;}t.innerHTML='';rows.forEach(r=>{const tr=document.createElement('tr');tr.innerHTML=`<td><strong>${esc(r.name)}</strong></td><td>${App.formatDateTime(r.moment)}</td><td>${esc(r.counterparty?.name||'—')}</td><td>${r.sum?App.formatPrice(r.sum):'—'}</td><td>${App.getStatusBadge(r.state?.name||'NEW')}</td><td class="text-end"><div class="action-btns justify-content-end"><button class="action-btn" onclick="conductDoc('${r.id}','${r.state?.name||'NEW'}')"><i class="bi bi-check-lg"></i></button></div></td>`;t.appendChild(tr);});}catch(e){showError(t,6,'Не удалось загрузить');}}
+function conductDoc(id,st){if(st==='POSTED'){App.toast('Уже проведён','info');return;}if(!confirm('Провести?'))return;App.api(`entity/retaildemand/${id}`,{method:'PUT',body:{applicable:true}}).then(()=>{App.toast('Проведён','success');loadRetail();}).catch(e=>App.toast('Ошибка','danger'));}
+function esc(t){if(!t)return'';const d=document.createElement('div');d.textContent=t;return d.innerHTML;}
+</script>
+{% endblock %}

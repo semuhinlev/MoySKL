@@ -1,0 +1,16 @@
+{
+    "moysklad": {
+        "login": "",
+        "password": "",
+        "base_url": "https://api.moysklad.ru/api/remap/1.2"
+    },
+    "app": {
+        "host": "0.0.0.0",
+        "port": 5000,
+        "debug": true
+    },
+    "qr_storage": {
+        "directory": "qr_scans",
+        "file_format": "%Y%m%d_%H%M%S"
+    }
+}

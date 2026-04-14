@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1a73e8">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>{% block title %}МойСклад + Честный ЗНАК{% endblock %}</title>
+    
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    {% block body %}
+    <!-- Верхняя панель -->
+    <header class="app-header">
+        <button class="btn btn-link sidebar-toggle" id="sidebarToggle">
+            <i class="bi bi-list"></i>
+        </button>
+        <div class="header-title">{% block header_title %}МойСклад{% endblock %}</div>
+        <div class="header-actions">
+            <a href="{{ url_for('scanner') }}" class="btn btn-link" title="Сканер">
+                <i class="bi bi-qr-code-scan"></i>
+            </a>
+            <a href="{{ url_for('settings') }}" class="btn btn-link" title="Настройки">
+                <i class="bi bi-gear"></i>
+            </a>
+            <a href="{{ url_for('logout') }}" class="btn btn-link" title="Выход">
+                <i class="bi bi-box-arrow-right"></i>
+            </a>
+        </div>
+    </header>
+
+    <!-- Боковая панель -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <i class="bi bi-box-seam-fill"></i>
+            </div>
+            <div class="sidebar-brand">МойСклад</div>
+            <button class="btn btn-link sidebar-close" id="sidebarClose">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                <i class="bi bi-grid-3x3-gap-fill"></i>
+                <span>Главная</span>
+            </a>
+            
+            <div class="nav-section">Склад</div>
+            <a href="{{ url_for('products') }}" class="nav-item {% if request.endpoint == 'products' %}active{% endif %}">
+                <i class="bi bi-box"></i>
+                <span>Товары</span>
+            </a>
+            <a href="{{ url_for('stock') }}" class="nav-item {% if request.endpoint == 'stock' %}active{% endif %}">
+                <i class="bi bi-archive"></i>
+                <span>Остатки</span>
+            </a>
+            <a href="{{ url_for('warehouses') }}" class="nav-item {% if request.endpoint == 'warehouses' %}active{% endif %}">
+                <i class="bi bi-building"></i>
+                <span>Склады</span>
+            </a>
+            <a href="{{ url_for('serial') }}" class="nav-item {% if request.endpoint == 'serial' %}active{% endif %}">
+                <i class="bi bi-upc"></i>
+                <span>Серийные номера</span>
+            </a>
+            
+            <div class="nav-section">Документы</div>
+            <a href="{{ url_for('orders') }}" class="nav-item {% if request.endpoint == 'orders' %}active{% endif %}">
+                <i class="bi bi-cart"></i>
+                <span>Заказы</span>
+            </a>
+            <a href="{{ url_for('demand') }}" class="nav-item {% if request.endpoint == 'demand' %}active{% endif %}">
+                <i class="bi bi-box-arrow-up"></i>
+                <span>Реализации</span>
+            </a>
+            <a href="{{ url_for('supply') }}" class="nav-item {% if request.endpoint == 'supply' %}active{% endif %}">
+                <i class="bi bi-box-arrow-in-down"></i>
+                <span>Поступления</span>
+            </a>
+            <a href="{{ url_for('move') }}" class="nav-item {% if request.endpoint == 'move' %}active{% endif %}">
+                <i class="bi bi-arrows-move"></i>
+                <span>Перемещения</span>
+            </a>
+            <a href="{{ url_for('inventory') }}" class="nav-item {% if request.endpoint == 'inventory' %}active{% endif %}">
+                <i class="bi bi-clipboard-check"></i>
+                <span>Инвентаризации</span>
+            </a>
+            <a href="{{ url_for('entering') }}" class="nav-item {% if request.endpoint == 'entering' %}active{% endif %}">
+                <i class="bi bi-plus-circle"></i>
+                <span>Оприходования</span>
+            </a>
+            <a href="{{ url_for('processing') }}" class="nav-item {% if request.endpoint == 'processing' %}active{% endif %}">
+                <i class="bi bi-dash-circle"></i>
+                <span>Списания</span>
+            </a>
+            <a href="{{ url_for('retail') }}" class="nav-item {% if request.endpoint == 'retail' %}active{% endif %}">
+                <i class="bi bi-shop"></i>
+                <span>Розница</span>
+            </a>
+            
+            <div class="nav-section">Маркировка</div>
+            <a href="{{ url_for('scanner') }}" class="nav-item {% if request.endpoint == 'scanner' %}active{% endif %}">
+                <i class="bi bi-qr-code-scan"></i>
+                <span>Сканер QR</span>
+            </a>
+            <a href="{{ url_for('qr_history') }}" class="nav-item {% if request.endpoint == 'qr_history' %}active{% endif %}">
+                <i class="bi bi-clock-history"></i>
+                <span>История QR</span>
+            </a>
+            
+            <div class="nav-section">Аналитика</div>
+            <a href="{{ url_for('reports') }}" class="nav-item {% if request.endpoint == 'reports' %}active{% endif %}">
+                <i class="bi bi-bar-chart"></i>
+                <span>Отчёты</span>
+            </a>
+            <a href="{{ url_for('labels') }}" class="nav-item {% if request.endpoint == 'labels' %}active{% endif %}">
+                <i class="bi bi-tag"></i>
+                <span>Этикетки</span>
+            </a>
+            
+            <div class="nav-section">Справочники</div>
+            <a href="{{ url_for('counterparties') }}" class="nav-item {% if request.endpoint == 'counterparties' %}active{% endif %}">
+                <i class="bi bi-people"></i>
+                <span>Контрагенты</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Затемнение фона -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Основной контент -->
+    <main class="app-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Мобильная нижняя навигация -->
+    <nav class="bottom-nav">
+        <a href="{{ url_for('dashboard') }}" class="bottom-nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+            <i class="bi bi-grid-3x3-gap-fill"></i>
+            <span>Главная</span>
+        </a>
+        <a href="{{ url_for('products') }}" class="bottom-nav-item {% if request.endpoint == 'products' %}active{% endif %}">
+            <i class="bi bi-box"></i>
+            <span>Товары</span>
+        </a>
+        <a href="{{ url_for('scanner') }}" class="bottom-nav-item scanner-btn {% if request.endpoint == 'scanner' %}active{% endif %}">
+            <i class="bi bi-qr-code-scan"></i>
+            <span>Сканер</span>
+        </a>
+        <a href="{{ url_for('orders') }}" class="bottom-nav-item {% if request.endpoint == 'orders' %}active{% endif %}">
+            <i class="bi bi-cart"></i>
+            <span>Заказы</span>
+        </a>
+        <a href="{{ url_for('reports') }}" class="bottom-nav-item {% if request.endpoint == 'reports' %}active{% endif %}">
+            <i class="bi bi-bar-chart"></i>
+            <span>Отчёты</span>
+        </a>
+    </nav>
+
+    <!-- Тосты -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer"></div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    {% block scripts %}{% endblock %}
+    {% endblock %}
+</body>
+</html>

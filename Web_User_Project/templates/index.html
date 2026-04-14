@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Главная - Интеграция МойСклад{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row mt-4">
+        <div class="col-12">
+            <h1 class="mb-4"><i class="bi bi-box-seam"></i> Интеграция МойСклад + Честный ЗНАК</h1>
+            <p class="lead">Система управления складом с поддержкой маркировки Честный ЗНАК</p>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <!-- Сканирование QR -->
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-qr-code text-primary" style="font-size: 3rem;"></i>
+                    <h5 class="card-title mt-3">Сканер QR кодов</h5>
+                    <p class="card-text">Сканирование DataMatrix кодов Честный ЗНАК через сканер штрих-кодов</p>
+                    <a href="/scanner" class="btn btn-primary">Открыть сканер</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Перемещения -->
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-truck text-success" style="font-size: 3rem;"></i>
+                    <h5 class="card-title mt-3">Перемещения</h5>
+                    <p class="card-text">Создание и управление перемещениями товаров между складами</p>
+                    <a href="/moves" class="btn btn-success">Управление</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Инвентаризация -->
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-clipboard-check text-warning" style="font-size: 3rem;"></i>
+                    <h5 class="card-title mt-3">Инвентаризация</h5>
+                    <p class="card-text">Проведение инвентаризации по маркировкам Честный ЗНАК</p>
+                    <a href="/inventory" class="btn btn-warning">Начать</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <!-- Управление товарами -->
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-box text-info" style="font-size: 3rem;"></i>
+                    <h5 class="card-title mt-3">Товары</h5>
+                    <p class="card-text">Управление товарами, ячейками и фотографиями</p>
+                    <a href="/products" class="btn btn-info">Открыть</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- История QR -->
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-clock-history text-secondary" style="font-size: 3rem;"></i>
+                    <h5 class="card-title mt-3">История QR</h5>
+                    <p class="card-text">Просмотр и управление отсканированными QR кодами</p>
+                    <a href="/qr-history" class="btn btn-secondary">Просмотр</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Статистика -->
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="bi bi-graph-up"></i> Статистика</h5>
+                    <ul class="list-unstyled mt-3">
+                        <li><i class="bi bi-qr-code"></i> Отсканировано QR: <span id="total-scans" class="badge bg-primary">0</span></li>
+                        <li><i class="bi bi-truck"></i> Перемещений: <span id="total-moves" class="badge bg-success">0</span></li>
+                        <li><i class="bi bi-clipboard-check"></i> Инвентаризаций: <span id="total-inventories" class="badge bg-warning">0</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Загрузка статистики
+async function loadStats() {
+    try {
+        const scansResponse = await fetch('/api/qr/scans');
+        const scans = await scansResponse.json();
+        document.getElementById('total-scans').textContent = scans.length;
+    } catch (e) {
+        console.error('Ошибка загрузки статистики:', e);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', loadStats);
+</script>
+{% endblock %}
