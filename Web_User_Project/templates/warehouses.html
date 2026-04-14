@@ -99,12 +99,16 @@ async function loadWH() {
     const tbody = document.getElementById('whTable');
     showLoading(tbody, 5);
     try {
-        const data = await App.api('entity/warehouse');
+        const data = await App.api('entity/warehouse?limit=100');
+        console.log('Загруженные склады:', data);
         allWH = data.rows || [];
         document.getElementById('totalWarehouses').textContent = allWH.filter(w => w.type === 'warehouse').length;
         document.getElementById('totalStores').textContent = allWH.filter(w => w.type === 'store').length;
         renderWH(allWH);
-    } catch(e) { showError(tbody, 5); }
+    } catch(e) {
+        console.error('Ошибка загрузки складов:', e);
+        showError(tbody, 5, 'Не удалось загрузить склады. Проверьте авторизацию.');
+    }
 }
 
 function renderWH(list) {
